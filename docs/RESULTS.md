@@ -32,6 +32,14 @@ Two trace-parsing details that matter for correctness:
 | `k_sem_give()` → blocked higher-priority task running | **68** (200 of 200) | 125–184 | 200 |
 | UART RX IRQ entry → blocked reader task running its code | **125** (mode; 95–180) | 214–323 + the 12-cycle hardware entry already included | 90 (38 dropped: a tick in the window) |
 
+**Cross-check against another compiler.** GitHub CI runs Ubuntu's
+arm-none-eabi-gcc 13.2.1; local runs use 14.2.1. Results:
+
+- PendSV 15, yield 57, semaphore wake 68, longest masked window 55: identical.
+- Kernel flash: identical at 1,514 B.
+- UART IRQ → task: 126 instructions on gcc 13 vs 125 on gcc 14.
+- Demo image: 3,884 B vs 3,872 B.
+
 Interrupt latency has two parts:
 
 - **Hardware:** 12 cycles from IRQ assertion to the first ISR instruction (TRM
