@@ -1,0 +1,34 @@
+name: ci
+on: [push, pull_request]
+
+jobs:
+  build-test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchain and QEMU
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi binutils-arm-none-eabi \
+            libnewlib-arm-none-eabi qemu-system-arm bc
+          arm-none-eabi-gcc --version | head -1
+          qemu-system-arm --version | head -1
+      - name: Build all images (-Wall -Wextra -Werror)
+        run: make -j"$(nproc)" all
+      - name: Host unit tests (ASan + UBSan)
+        run: make test-host
+      - name: QEMU target tests
+        run: make test-qemu
+      - name: Footprint
+        run: make size
+      - name: Instruction-trace benchmark
+        run: make bench
+      - name: Mutation check (planted bugs must be caught)
+        run: tools/mutants.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results
+          path: |
+            build/bench.json
+            build/*.map
